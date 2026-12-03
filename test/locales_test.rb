@@ -6,7 +6,7 @@ require 'yaml'
 class LocalesTest < ActiveSupport::TestCase
   test 'ships the sibling gem locale set with matching keys' do
     files = Dir[ProductTours::Engine.root.join('config/locales/product_tours.*.yml')]
-    assert_equal 26, files.size
+    assert_equal 27, files.size
 
     key_sets = files.map do |file|
       tree = YAML.safe_load_file(file)

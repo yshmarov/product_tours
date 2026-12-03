@@ -72,7 +72,7 @@ the things it should not do. It ships inside the gem, so
 | **Events** | `viewed`, `dismissed`, `completed` through `ActiveSupport::Notifications` |
 | **Deps** | Rails only. Plain JS — no Tailwind, Stimulus, importmap, npm, CDN, or build step |
 | **Auth** | Lambdas over the raw request — Devise, Rails 8 auth, anything |
-| **i18n** | 26 bundled languages, including RTL |
+| **i18n** | 27 bundled languages, including RTL |
 | **Turbo/CSP** | Turbo Drive, nonce-based CSP, and supported iframe origins out of the box |
 
 ## The whole flow

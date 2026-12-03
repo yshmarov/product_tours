@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Add Slovenian labels for tour navigation, the player, and its captions menu.
+  Hosts still provide their own tutorial content.
+
 ## [1.3.0] - 2026-11-09
 
 - **A direct video can be a path on the host app**, such as
