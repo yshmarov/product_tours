@@ -1,0 +1,12 @@
+sl:
+  product_tours:
+    close: "Zapri"
+    back: "Nazaj"
+    next: "Naprej"
+    done: "Končaj"
+    dialog: "Predstavitev funkcij"
+    video: "Video z navodili"
+    captions_label: "Slovenščina"
+    unavailable: "Ta predstavitev ni na voljo."
+    dashboard:
+      title: "Predstavitve funkcij"
