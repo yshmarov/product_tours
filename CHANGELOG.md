@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-03
+
 - Add Slovenian labels for tour navigation, the player, and its captions menu.
   Hosts still provide their own tutorial content.
 
@@ -256,7 +258,8 @@
 - Removed generic tutorial duplication now that translations provide the only
   intentional content-copying workflow.
 
-[Unreleased]: https://github.com/yshmarov/product_tours/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/yshmarov/product_tours/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/yshmarov/product_tours/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/yshmarov/product_tours/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/yshmarov/product_tours/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/yshmarov/product_tours/compare/v1.0.0...v1.1.0

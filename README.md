@@ -128,8 +128,9 @@ Select **Continue to another tutorial** in the editor and pick a tutorial in the
 same language. Draft targets are selectable while you assemble the walkthrough;
 publish the complete chain before exposing its first trigger.
 
-There is deliberately no Course, Tour, or Step model. Tutorials remain
-independently invokable. The modal remembers only the path the current visitor
+There is deliberately no Course or Step model: each tutorial is one
+`ProductTours::Tour`, and a walkthrough is only a chain of links between them.
+Tutorials remain independently invokable. The modal remembers only the path the current visitor
 took, so opening a middle tutorial directly never shows a misleading Back
 button.
 
@@ -256,6 +257,11 @@ end
 
 Gates receive the **raw request**, so Devise, Rails 8 authentication, Flipper,
 or your own session model all work without an adapter.
+
+There is deliberately no `current_user`, `tenant`, `locale`, `rate_limit`, or
+`raise_on_unresolved_trigger` setting. Locale follows Rails, identity belongs in
+`on_event`, the public endpoints only read and signal, and error behavior per
+environment is fixed.
 
 ## Trigger it from your own UI
 
@@ -423,7 +429,10 @@ lifecycle-event boundary, and deletion/retention guidance.
 
 No anchored tooltips, selector recorder, page-rule engine, automatic scheduler,
 checklists, persisted progress, analytics dashboard, resource center, AI writer,
-Segment/Mixpanel/Slack integration, or user/account sync.
+Segment/Mixpanel/Slack integration, or user/account sync. No experiments,
+segmentation or feature flags, no recording or editing video in the browser,
+and no mobile SDKs. Testimonials, NPS, feedback, bug reports and support chat
+belong to the [sibling gems](#one-family).
 
 The host app owns trigger timing and Help navigation. Ahoy or your analytics
 stack owns persistence and reporting. The gem stays small enough to understand.
