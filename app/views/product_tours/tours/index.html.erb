@@ -8,7 +8,7 @@
 
   <div class="dashboard-shell <%= "has-selected" if @selected_tour %>">
     <aside class="dashboard-sidebar" aria-label="<%= t("product_tours.dashboard.tours", default: "Tutorials") %>">
-      <nav class="tabs">
+      <div class="tabs">
         <% ProductTours::Tour::DASHBOARD_STATUSES.each do |status| %>
           <%= link_to tours_path(status: status, q: @query),
                       class: ("active" if status == @status) do %>
@@ -16,7 +16,7 @@
             <span class="count"><%= @counts.fetch(status, 0) %></span>
           <% end %>
         <% end %>
-      </nav>
+      </div>
 
       <%= form_with url: tours_path, method: :get, class: "filters" do |form| %>
         <%= form.hidden_field :status, value: @status %>
