@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-11
+
+- A tour's own page has an `h1`: its title, which beside the list stays an
+  `h2` under the dashboard's heading. Screen reader users who jump to the
+  page's main heading land on the tour. It looks the same as before.
+- Costs: none for hosts. A host stylesheet that targets the title as
+  `.preview-card > h2` matches only the list view now.
+
 ## [1.3.2] - 2026-12-11
 
 - Dashboard text and badge colours reach 4.5:1 contrast in light and dark

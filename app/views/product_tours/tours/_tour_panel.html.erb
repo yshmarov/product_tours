@@ -1,7 +1,7 @@
 <section class="detail-panel">
   <div class="detail-scroll">
     <article class="card pad preview-card">
-      <h2><%= tour.title %></h2>
+      <%= content_tag(sidebar_context ? :h2 : :h1, tour.title) %>
       <% video = tour.resolved_video %>
       <% if video %>
         <div class="video-preview">

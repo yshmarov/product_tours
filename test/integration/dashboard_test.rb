@@ -33,13 +33,15 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get "/product_tours/tours?tour_id=#{created.id}"
     assert_includes response.body, 'class="detail-panel"'
     assert_includes response.body, 'class="card pad preview-card"'
+    assert_select '.preview-card > h2', text: 'Invite your team'
     assert_select '.translations-card h2', text: 'Languages'
     assert_select "form[action='/product_tours/tours/#{created.id}/add_translation']"
 
     get "/product_tours/tours/#{created.id}"
     assert_select '.detail-panel .panel-head', count: 0
-    assert_select '.preview-card > h2', text: 'Invite your team'
-    assert_select '.preview-card > h2', text: 'Preview', count: 0
+    assert_select '.preview-card > h1', text: 'Invite your team'
+    assert_select 'h1', count: 1
+    assert_select '.preview-card > h2', count: 0
     assert_select '.details-card' do
       assert_select 'h2', text: 'Details', count: 0
       assert_select 'dt', text: 'Key'
