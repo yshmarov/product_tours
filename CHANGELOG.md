@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-12
+
+- Added `ProductTours.available?(key, request)`: true when a trigger for that
+  key would open a tutorial for this request. Use it to show a fallback, such
+  as a help link, instead of a trigger that raises in development. Hosts no
+  longer need to copy the locale fallback to find out.
+- Added `ProductTours::Tour.resolve(key, locale:, scope: Tour.all)`, the record
+  a trigger opens: the locale's own, else the default locale's only when the
+  locale has none. Pass `scope:` to narrow it, such as `Tour.published`. The widget's
+  endpoints now use it too, so the two cannot drift apart.
+- The gem now describes itself as in-app video tutorials for Rails, which is
+  what it does, instead of product tours, which most people read as tooltips
+  pinned to page elements.
+- Costs: none. Both methods are new public API under the 1.x contract.
+
 ## [1.3.4] - 2026-12-11
 
 - Fixed: on Rails main, `ractorize!` failed at boot for an app with an

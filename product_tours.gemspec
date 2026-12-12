@@ -8,7 +8,7 @@ Gem::Specification.new do |spec|
   spec.authors = ['Yaroslav Shmarov']
   spec.email = ['yaroslav.shmarov@clickfunnels.com']
 
-  spec.summary = 'Self-hosted product tours and video tutorials for Rails apps.'
+  spec.summary = 'In-app video tutorials for Rails apps, self-hosted.'
   spec.description = <<~DESCRIPTION
     A mountable Rails engine for publishing in-app product tutorials, linking
     them into lightweight walkthroughs, and opening them from host-owned buttons

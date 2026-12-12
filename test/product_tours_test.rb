@@ -30,6 +30,24 @@ class ProductToursTest < ActiveSupport::TestCase
     end
   end
 
+  test 'reports a key available only when its trigger would open a tutorial' do
+    request = ActionDispatch::TestRequest.create
+    create_tour(key: 'billing_setup', locale: 'en')
+    create_tour(key: 'billing_setup', locale: 'fr', status: 'draft')
+    create_tour(key: 'draft_only', status: 'draft')
+
+    assert ProductTours.available?('billing_setup', request)
+    assert ProductTours.available?(:billing_setup, request)
+    I18n.with_locale(:ar) { assert ProductTours.available?('billing_setup', request) }
+    I18n.with_locale(:fr) { refute ProductTours.available?('billing_setup', request) }
+    refute ProductTours.available?('draft_only', request)
+    refute ProductTours.available?('missing', request)
+    refute ProductTours.available?('Not a key', request)
+
+    ProductTours.config.enabled = ->(_request) { false }
+    refute ProductTours.available?('billing_setup', request)
+  end
+
   test 'uses the current locale without identity, tenant, or rate configuration' do
     request = ActionDispatch::TestRequest.create
 

@@ -31,9 +31,7 @@ module ProductTours
     end
 
     def find_tour_by_locale(scope, key)
-      locales = [current_product_tours_locale, I18n.default_locale.to_s].uniq
-      tours = scope.where(locale: locales, key: key).index_by(&:locale)
-      locales.filter_map { |locale| tours[locale] }.first
+      Tour.resolve(key, locale: current_product_tours_locale, scope: scope)
     end
 
     def clean_page_url(value)

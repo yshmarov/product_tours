@@ -15,6 +15,16 @@ class TourTest < ActiveSupport::TestCase
     assert_includes invalid.errors[:key], 'is invalid'
   end
 
+  test 'resolves the locale record before the default, within any scope' do
+    english = create_tour(locale: 'en')
+    french = create_tour(locale: 'fr', status: 'draft')
+
+    assert_equal french, ProductTours::Tour.resolve('billing_setup', locale: 'fr')
+    assert_equal english, ProductTours::Tour.resolve('billing_setup', locale: 'ar')
+    assert_equal english, ProductTours::Tour.resolve('billing_setup', locale: 'fr', scope: ProductTours::Tour.published)
+    assert_nil ProductTours::Tour.resolve('missing', locale: 'en')
+  end
+
   test 'defaults locale and draft status' do
     tour = ProductTours::Tour.create!(key: 'welcome', title: 'Welcome')
 

@@ -42,6 +42,8 @@ The helper is injected into ActionView by the engine — no include, no import, 
 
 The value is a tutorial **key**, and the key must exist and be **published** or the trigger does nothing.
 
+If the page should show something else when the tutorial is not there (a help link, nothing at all), wrap the trigger in `ProductTours.available?("billing_setup", request)`. Do not query `ProductTours::Tour` yourself to decide: locale fallback has a rule (a draft translation does not fall back to the published default) that a hand-written `where` gets wrong.
+
 **c. `authorize_admin` — do this before deploying.** The dashboard at `/product_tours` defaults to **development only**. It fails closed, so shipping without this is not an open dashboard — it is a 403 reading "Forbidden. Set ProductTours.config.authorize_admin to grant access."
 
 ```ruby

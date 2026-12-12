@@ -38,6 +38,17 @@ module ProductTours
 
     scope :newest_first, -> { order(updated_at: :desc, id: :desc) }
 
+    # The record a trigger opens: the locale's own, else the default locale's
+    # only when the locale has none. A draft translation is returned, not
+    # skipped, so it never falls back to the published default. The scope is
+    # an argument because calling this on a relation goes through Active
+    # Record's delegation, which a worker Ractor cannot use.
+    def self.resolve(key, locale: ProductTours.locale, scope: all)
+      locales = [locale.to_s, I18n.default_locale.to_s].uniq
+      tours = scope.where(key: key.to_s, locale: locales).index_by(&:locale)
+      locales.filter_map { |candidate| tours[candidate] }.first
+    end
+
     def self.description_supported?
       reflect_on_association(:rich_text_description).present? &&
         ActionText::RichText.table_exists?

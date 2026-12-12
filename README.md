@@ -6,9 +6,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](MIT-LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/yshmarov/product_tours?style=social)](https://github.com/yshmarov/product_tours/stargazers)
 
-**Self-hosted product tours and video tutorials for Rails.** Publish one useful
-guide, open it from any button in your app, or link several guides into a
-Next/Back walkthrough. Your content, videos, translations, and lifecycle events
+**In-app video tutorials for Rails.** Publish one useful guide, open it in a
+modal from any button in your app, or link several guides into a Next/Back
+walkthrough. Your content, videos, translations, and lifecycle events
 stay in your Rails application.
 
 No SaaS account. No third-party script. No visual page builder trying to attach
@@ -276,6 +276,23 @@ Keep `<%= product_tours_tag %>` in the layout when triggers appear across the
 app. When `enabled` returns false, the helper renders nothing and the endpoints
 also reject the request.
 
+When a trigger should fall back to something else, such as a help page, ask
+first. A trigger whose tutorial does not resolve raises in development:
+
+```erb
+<% if ProductTours.available?("invite_team", request) %>
+  <button type="button" data-product-tour="invite_team">How team invitations work</button>
+<% else %>
+  <%= link_to "How team invitations work", help_path(:invitations) %>
+<% end %>
+```
+
+`available?` is true only when the modal would open: `enabled` allows the
+request, and the tutorial it resolves to is published. It resolves the way a
+trigger does, so a draft translation stays unavailable rather than falling back
+to the published default. `ProductTours::Tour.resolve(key, locale:, scope:)` returns
+that record, draft or published, when you need more than a yes or no.
+
 <details>
 <summary><b>Open a tutorial after a redirect</b></summary>
 
@@ -359,11 +376,12 @@ stable under semantic versioning:
 - `ProductTours::Tour`, including `key`, `locale`, `status`, `title`,
   `video_url`, `video_metadata`, `poster_url`, `captions_url`, `action_label`,
   `action_url`, `action_tour_key`, timestamps, `STATUSES`, status
-  methods/scopes, `newest_first`, `action_tour`, `description_supported?`,
+  methods/scopes, `newest_first`, `resolve`, `action_tour`, `description_supported?`,
   `video_upload_supported?`, `poster_supported?`, `captions_supported?`, and
   optional rich-description/video behavior.
 - `ProductTours.configure` and the documented configuration options.
-- `mount_product_tours`, `product_tours_tag`, and `data-product-tour="key"`.
+- `mount_product_tours`, `product_tours_tag`, `data-product-tour="key"`, and
+  `ProductTours.available?(key, request)`.
 - The tutorial key grammar and per-locale uniqueness contract.
 - `product_tours.viewed`, `product_tours.dismissed`, and
   `product_tours.completed`, with `tour_id`, `key`, `locale`, query-free
@@ -464,7 +482,7 @@ mostly muscle memory:
 | [testimonials](https://github.com/yshmarov/testimonials) | Testimonials, reviews and NPS — text and video, collected in your own app |
 | [ideasbugs](https://github.com/yshmarov/ideasbugs) | In-app bug reports and feature requests, with a triage queue |
 | [livechat](https://github.com/yshmarov/livechat) | Live chat between your visitors and your agents, self-hosted |
-| **product_tours** *(this gem)* | Product tours and video tutorials, shown in-app at the right moment |
+| **product_tours** *(this gem)* | In-app video tutorials, opened in a modal from your own buttons |
 | [i18n_proofreading](https://github.com/yshmarov/i18n_proofreading) | In-context translation fixes suggested by your own users |
 
 They share the install shape (`generate <gem>:install`, mount, one initializer),

@@ -26,6 +26,16 @@ module ProductTours
       !!config.enabled.call(request)
     end
 
+    # Whether a trigger for this key would open a tutorial for this request.
+    # Check it before rendering a trigger that should fall back to something
+    # else, since a trigger that does not resolve raises in development.
+    def available?(key, request)
+      key = key.to_s
+      return false unless enabled?(request) && key.match?(Tour::KEY_FORMAT)
+
+      Tour.resolve(key, locale: locale(request))&.published? == true
+    end
+
     # The class ProductTours::DashboardController inherits from. Resolved on
     # every call rather than memoized, so a host that reassigns
     # base_controller_class in a reloadable initializer is not pinned to a
