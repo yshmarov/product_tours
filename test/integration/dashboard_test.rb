@@ -66,6 +66,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
     assert_equal '</script><b>', dashboard_config.dig('strings', 'empty')
     assert_not_includes response.body, '</script><b>'
+  ensure
+    I18n.reload!
   end
 
   test 'a tutorial has a page of its own, and an unknown one is a 404' do
