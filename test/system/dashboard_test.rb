@@ -160,6 +160,7 @@ class DashboardSystemTest < ApplicationSystemTestCase
   test 'adding a language that exists goes to its page, with the notice' do
     translation = create_tour(locale: 'fr', title: 'En français')
     visit "/product_tours/tours/#{@tour.id}"
+    assert_selector '.translation-form select'
     page.execute_script("document.querySelector('.translation-form select').innerHTML = '<option value=fr>fr</option>'")
 
     click_button 'Add translation'
@@ -195,6 +196,7 @@ class DashboardSystemTest < ApplicationSystemTestCase
     @tour.update!(video_url: 'https://cdn.example.test/guide.mp4')
     visit "/product_tours?tour_id=#{@tour.id}"
     assert_selector '.detail-panel video'
+    assert_selector '.record-row'
     page.execute_script("window.shown = document.querySelector('.detail-panel video')")
     page.execute_script("document.querySelector('.record-row').focus()")
 
