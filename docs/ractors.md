@@ -125,8 +125,9 @@ Other storage services and production Cable adapters need host-specific QA.
 ## Action Text and Nokogiri
 
 When Action Text is loaded, Nokogiri's native parser refuses to run outside the
-main Ractor. Product Tours therefore delegates its HTML dashboard/editor paths
-and `/widget/tour` responses to the main Rails application. It keeps the original
+main Ractor. Product Tours therefore delegates its HTML dashboard/editor paths,
+the dashboard's JSON (which renders a tutorial's description) and `/widget/tour`
+responses to the main Rails application. It keeps the original
 Action Text sanitizer, rendering, callbacks and transactions intact, including
 rich-text editing. Request bodies and responses for those paths are buffered;
 large editor uploads therefore have an extra memory cost. These paths do not

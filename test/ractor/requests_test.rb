@@ -159,6 +159,29 @@ class RactorRequestsTest < Minitest::Test
     end
   end
 
+  def test_the_dashboard_reads_and_writes_tours_as_json
+    tour = ProductTours::Tour.create!(key: 'json-tour', locale: 'en', title: 'JSON tutorial', status: 'draft')
+    tour.update!(description: '<p>JSON description</p>') if defined?(ActionText)
+    admin = { 'HTTP_X_ADMIN' => 'yes' }
+    status, _, body = request('GET', '/product_tours/dashboard/tours?status=draft')
+    assert_equal 403, status, body
+    status, _, body = request('GET', '/product_tours/dashboard/tours?status=draft', headers: admin)
+    assert_equal 200, status, body
+    assert_includes JSON.parse(body).fetch('tours').map { |row| row.fetch('key') }, 'json-tour'
+    path = "/product_tours/dashboard/tours/#{tour.id}"
+    status, _, body = request('GET', path, headers: admin)
+    assert_equal 200, status, body
+    assert_includes JSON.parse(body).dig('tour', 'description_html'), 'JSON description' if defined?(ActionText)
+    assert_equal 'English (en)', JSON.parse(body).dig('tour', 'translations', 0, 'name')
+    status, _, body = request('PATCH', "#{path}/publish", headers: admin)
+    assert_equal 200, status, body
+    assert_predicate tour.reload, :published?
+    status, _, body = request('POST', "#{path}/add_translation", params: { locale: 'fr' }, headers: admin)
+    assert_equal 200, status, body
+    translation = ProductTours::Tour.find_by!(key: 'json-tour', locale: 'fr')
+    assert_equal "/product_tours/tours/#{translation.id}/edit", JSON.parse(body).fetch('url')
+  end
+
   def test_tour_resolution_and_lifecycle_callbacks_run_inside_worker_ractors
     tour = ProductTours::Tour.create!(key: 'ractor-tour', locale: 'en', title: 'Ractor tutorial', status: 'published',
                                       video_url: 'https://cdn.example.test/guide.mp4',

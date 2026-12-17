@@ -63,7 +63,9 @@ class BackboneTest < ActionDispatch::IntegrationTest
       assert_equal ProductTours::ApplicationController, controller.superclass,
                    "#{controller} must not inherit the host's base controller"
     end
-    assert_equal ProductTours::DashboardController, ProductTours::ToursController.superclass
+    [ProductTours::ToursController, ProductTours::QueueController].each do |controller|
+      assert_equal ProductTours::DashboardController, controller.superclass
+    end
   end
 
   test 'base_controller_class resolves a host class lazily, by name' do

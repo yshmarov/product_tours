@@ -1,33 +1,18 @@
 # frozen_string_literal: true
 
 module ProductTours
+  # The dashboard's pages. The list and a tutorial's page render a shell — the
+  # host or gem layout, the dashboard's assets and a config block — that
+  # dashboard.js fills from QueueController, which does every read and write
+  # they make. The forms stay here, server-rendered.
   class ToursController < DashboardController
-    PER_PAGE = 50
-
-    before_action :set_tour,
-                  only: %i[show edit update destroy refresh_video_metadata add_translation publish unpublish]
+    before_action :set_tour, only: %i[show edit update]
     before_action :load_linkable_tours, only: %i[new create edit update]
-    before_action :load_translations, only: :show
 
-    def index
-      @status = Tour::STATUSES.include?(params[:status]) ? params[:status] : 'published'
-      @query = params[:q].to_s.strip.presence
-      @counts = Tour.where(locale: default_locale).group(:status).count
+    # ?tour_id= selects one beside the list.
+    def index; end
 
-      key_scope = Tour.where(status: @status, locale: default_locale)
-      @keys = key_scope.distinct.order(:key).pluck(:key)
-
-      scope = tours_with_video.newest_first.where(status: @status, locale: default_locale)
-      scope = scope.where('LOWER(key) LIKE ?', "%#{Tour.sanitize_sql_like(@query.downcase)}%") if @query
-      @page = [params[:page].to_i, 1].max
-      @tours = scope.offset((@page - 1) * PER_PAGE).limit(PER_PAGE + 1).to_a
-      @more = @tours.size > PER_PAGE
-      @tours = @tours.first(PER_PAGE)
-
-      @selected_tour = tours_with_video.find_by(id: params[:tour_id]) if params[:tour_id].present?
-      load_translations if @selected_tour
-    end
-
+    # 404s here, before any JavaScript runs, for an id that does not exist.
     def show; end
 
     def new
@@ -54,68 +39,6 @@ module ProductTours
       end
     end
 
-    def destroy
-      if default_locale_tour?(@tour) && translations_for(@tour).where.not(id: @tour.id).exists?
-        redirect_to tour_path(@tour),
-                    alert: t('product_tours.dashboard.delete_translations_first',
-                             default: 'Delete this tutorial\'s translations before deleting the ' \
-                                      'default-language tutorial.')
-        return
-      end
-
-      @tour.destroy!
-      redirect_to tours_path,
-                  notice: t('product_tours.dashboard.deleted', default: 'Tutorial deleted.'), status: :see_other
-    end
-
-    def add_translation
-      locale = params[:locale].to_s
-      unless available_locales.include?(locale) && locale != @tour.locale
-        redirect_to tour_path(@tour),
-                    alert: t('product_tours.dashboard.translation_locale_invalid',
-                             default: 'Choose another available language.')
-        return
-      end
-
-      existing = Tour.find_by(locale: locale, key: @tour.key)
-      if existing
-        redirect_to tour_path(existing),
-                    notice: t('product_tours.dashboard.translation_exists',
-                              default: 'That translation already exists.')
-        return
-      end
-
-      source = translations_for(@tour).find_by(locale: default_locale) || @tour
-      translation = source.dup
-      translation.locale = locale
-      translation.status = 'draft'
-      translation.captions_url = nil if Tour.captions_supported?
-      if translation.action_tour_key.present? &&
-         !Tour.exists?(locale: locale, key: translation.action_tour_key)
-        translation.action_tour_key = nil
-      end
-      translation.save!
-      if Tour.description_supported? && source.description.present?
-        translation.update!(description: source.description.body)
-      end
-      translation.video.attach(source.video.blob) if source.uploaded_video?
-
-      redirect_to edit_tour_path(translation),
-                  notice: t('product_tours.dashboard.translation_added',
-                            default: 'Translation added as a draft. Translate its content before publishing.')
-    end
-
-    def publish
-      @tour.update!(status: 'published')
-      redirect_to tour_path(@tour), notice: t('product_tours.dashboard.published', default: 'Tutorial published.')
-    end
-
-    def unpublish
-      @tour.update!(status: 'draft')
-      redirect_to tour_path(@tour),
-                  notice: t('product_tours.dashboard.unpublished', default: 'Tutorial moved to drafts.')
-    end
-
     def video_preview
       resolved = VideoResolver.resolve(params[:url])
       unless resolved
@@ -134,24 +57,7 @@ module ProductTours
       }.compact
     end
 
-    def refresh_video_metadata
-      metadata = VideoMetadata.fetch(@tour.video_url)
-      if metadata.present?
-        @tour.update!(video_metadata: @tour.video_metadata.to_h.merge(metadata))
-        redirect_to edit_tour_path(@tour),
-                    notice: t('product_tours.dashboard.metadata_updated', default: 'Video data refreshed.')
-      else
-        redirect_to edit_tour_path(@tour),
-                    alert: t('product_tours.dashboard.metadata_failed',
-                             default: 'Video data could not be fetched. The URL was not changed.')
-      end
-    end
-
     private
-
-    def tours_with_video
-      Tour.video_upload_supported? ? Tour.with_attached_video : Tour.all
-    end
 
     def set_tour
       @tour = Tour.find(params[:id])
@@ -191,28 +97,6 @@ module ProductTours
       @linkable_tours = Tour.where.not(id: @tour&.id).order(:locale, :title, :key)
                             .select(:id, :key, :locale, :status, :title)
       @identity_locked = identity_locked?
-    end
-
-    def load_translations
-      tour = @selected_tour || @tour
-      @translations = translations_for(tour).order(:locale).to_a
-      @missing_translation_locales = available_locales - @translations.map(&:locale)
-    end
-
-    def translations_for(tour)
-      Tour.where(key: tour.key)
-    end
-
-    def available_locales
-      (I18n.available_locales.map(&:to_s) + [default_locale]).uniq.sort
-    end
-
-    def default_locale
-      I18n.default_locale.to_s
-    end
-
-    def default_locale_tour?(tour)
-      tour.locale == default_locale
     end
 
     def identity_locked?

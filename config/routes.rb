@@ -16,12 +16,25 @@ ProductTours::Engine.routes.draw do
   # fixed-name route above is declared first, so ordering already disambiguates.
   get 'media/:id', to: 'media#show', as: :media
 
-  resources :tours do
-    post :refresh_video_metadata, on: :member
-    post :add_translation, on: :member
-    patch :publish, on: :member
-    patch :unpublish, on: :member
+  # The forms and the two pages around them. The list and a tutorial's page are
+  # shells that dashboard.js fills from the JSON below.
+  resources :tours, only: %i[index show new create edit update] do
     get :video_preview, on: :collection
   end
+
+  # The dashboard's JSON (QueueController): every read and write the list and a
+  # tutorial's page make. dashboard.js draws those two pages from it.
+  scope :dashboard, as: :dashboard do
+    get 'tours/token', to: 'queue#token', as: :token
+    resources :tours, controller: 'queue', only: %i[index show destroy] do
+      member do
+        post :refresh_video_metadata
+        post :add_translation
+        patch :publish
+        patch :unpublish
+      end
+    end
+  end
+
   root to: 'tours#index'
 end

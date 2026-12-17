@@ -227,7 +227,8 @@ module ProductTours
       return false unless request_path == mount || request_path.start_with?("#{mount}/")
 
       path = request_path.delete_prefix(mount)
-      path.empty? || path == '/' || path == '/tours' || path.start_with?('/tours/') || path == '/widget/tour'
+      path.empty? || path == '/' || path == '/tours' || path.start_with?('/tours/') || path == '/widget/tour' ||
+        path == '/dashboard/tours' || path.start_with?('/dashboard/tours/')
     end
 
     def self.main_page(env)

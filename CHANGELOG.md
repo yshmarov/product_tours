@@ -2,6 +2,39 @@
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-17
+
+- The dashboard's list and a tutorial's page are drawn in the browser by
+  `dashboard.js` from JSON, the way livechat's inbox is. They look the same, at
+  the same URLs (`/tours`, `?tour_id=`, `/tours/:id`), and the new and edit
+  forms are still rendered by the server. What differs:
+  - Opening a tutorial, switching tabs, searching and clearing happen in place,
+    and Back and Forward walk through them.
+  - The list picks up new and changed tutorials by itself, every 15 seconds
+    while the tab is in front. It never redraws the open tutorial, so a video
+    that is playing keeps playing.
+  - Publish, Move to drafts, Delete and Refresh video data update the page and
+    say nothing in a banner; a refusal (a default-language tutorial with
+    translations, a language that is not available, video data that could not
+    be fetched) is shown next to the buttons. Refresh video data used to end on
+    the edit form and now stays where it is.
+  - When the session or its CSRF token has expired, the page reloads once
+    instead of failing.
+  - A tutorial's description is still Action Text's sanitised HTML. It is the
+    only thing the script sets as HTML, and it removes scripts and event
+    handlers from it again before it is shown.
+- Fixed: searching for a key that contains `_` or `%` found nothing on SQLite,
+  which has no default LIKE escape character, so `billing_setup` could not be
+  found by typing it, or by picking it from the suggestions.
+- Costs: the list and a tutorial's page now need JavaScript. The endpoints they
+  used are gone, all private: `PATCH /tours/:id/publish` and `/unpublish`,
+  `DELETE /tours/:id`, and `POST /tours/:id/refresh_video_metadata` and
+  `/add_translation`, with their `*_tour_path` helpers. From Ruby, use
+  `tour.update!(status:)` and `#destroy!`. The JSON under `<mount>/dashboard/`
+  is private too and may change in any release. A host with Action Text under
+  `ractorize!` serves it from the main Ractor, as it already did the HTML. No
+  migration and no initializer change.
+
 ## [1.4.0] - 2026-12-12
 
 - Added `ProductTours.available?(key, request)`: true when a trigger for that
