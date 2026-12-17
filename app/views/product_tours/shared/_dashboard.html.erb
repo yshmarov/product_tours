@@ -5,12 +5,19 @@
     client-side behaviour dead. Declaring them here means every layout works,
     host or gem, and a host has nothing to wire up.
 
-    The `pt-dashboard` wrapper is what scopes dashboard.css (see the comment at
-    the top of that file), so it has to enclose the content, not precede it. %>
+    The list and a tutorial's page are drawn by dashboard.js from the
+    dashboard's JSON, into #pt-inbox, using the config block below; the forms
+    pass no `dashboard` and carry neither. The `pt-dashboard` wrapper is what
+    scopes dashboard.css (see the comment at the top of that file), so it has
+    to enclose the content, not precede it. %>
 <%= stylesheet_link_tag "#{dashboard_stylesheet_path}?v=#{ProductTours::Widget.dashboard_stylesheet_fingerprint}",
                         "data-turbo-track": "reload" %>
 <%= javascript_include_tag "#{dashboard_script_path}?v=#{ProductTours::Widget.dashboard_fingerprint}",
                            "data-turbo-track": "reload", defer: true, nonce: true %>
 <div class="pt-dashboard">
   <%= yield %>
+  <% if local_assigns[:dashboard] %>
+    <%= product_tours_dashboard_config_tag(dashboard) %>
+    <div id="pt-inbox" class="pt-inbox"></div>
+  <% end %>
 </div>

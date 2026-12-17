@@ -16,6 +16,11 @@ module ProductTours
   class DashboardController < ProductTours.base_controller
     include RequestContext
 
+    # Named explicitly: Rails only includes an engine's helpers by itself when
+    # the superclass is ActionController::Base, not a host's base controller.
+    # ToursHelper is the forms' and the JSON's, whichever of them renders.
+    helper DashboardHelper, ToursHelper
+
     # A host base controller brings its own layout, and declaring one here would
     # override it. So the gem only claims the layout when it owns the decision:
     # no host base controller, or a host that named an `admin_layout` explicitly.
@@ -28,5 +33,25 @@ module ProductTours
     # A host base controller has configured CSRF already; declaring it twice
     # would run the check twice.
     protect_from_forgery with: :exception if superclass == ActionController::Base
+
+    private
+
+    # What the forms (ToursController) and the JSON (QueueController) both
+    # decide about languages.
+    def translations_for(tour)
+      Tour.where(key: tour.key)
+    end
+
+    def available_locales
+      (I18n.available_locales.map(&:to_s) + [default_locale]).uniq.sort
+    end
+
+    def default_locale
+      I18n.default_locale.to_s
+    end
+
+    def default_locale_tour?(tour)
+      tour.locale == default_locale
+    end
   end
 end

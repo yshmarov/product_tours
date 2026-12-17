@@ -3,12 +3,17 @@
 require 'test_helper'
 
 class DashboardTest < ActionDispatch::IntegrationTest
+  # The block dashboard.js reads, parsed.
+  def dashboard_config
+    JSON.parse(css_select('script[data-product-tours-dashboard]').first.text)
+  end
+
   test 'is forbidden without admin authorization' do
     get '/product_tours'
     assert_response :forbidden
   end
 
-  test 'lists, creates, edits, and deletes tours' do
+  test 'creates and edits tours, and the notice shows on the page they land on' do
     as_admin!
     post '/product_tours/tours', params: {
       tour: { key: 'invite_team', locale: 'en', status: 'published', title: 'Invite your team',
@@ -16,55 +21,66 @@ class DashboardTest < ActionDispatch::IntegrationTest
     }
     created = ProductTours::Tour.find_by!(key: 'invite_team')
     assert_redirected_to "/product_tours/tours/#{created.id}"
-
-    get '/product_tours'
-    assert_select "a[href='/product_tours/tours/new']", text: 'New product tour'
-    assert_includes response.body, 'Invite your team'
-    assert_includes response.body, 'invite_team'
-    assert_includes response.body, 'class="dashboard-shell '
-    assert_includes response.body, 'class="dashboard-sidebar"'
-    assert_includes response.body, 'class="record-row"'
-    refute_includes response.body, 'record-time'
-    assert_select '.tabs a' do |tabs|
-      assert_match(/Published/, tabs.first.text)
-      assert_match(/Draft/, tabs[1].text)
-    end
-
-    get "/product_tours/tours?tour_id=#{created.id}"
-    assert_includes response.body, 'class="detail-panel"'
-    assert_includes response.body, 'class="card pad preview-card"'
-    assert_select '.preview-card > h2', text: 'Invite your team'
-    assert_select '.translations-card h2', text: 'Languages'
-    assert_select "form[action='/product_tours/tours/#{created.id}/add_translation']"
-
-    get "/product_tours/tours/#{created.id}"
-    assert_select '.detail-panel .panel-head', count: 0
-    assert_select '.preview-card > h1', text: 'Invite your team'
-    assert_select 'h1', count: 1
-    assert_select '.preview-card > h2', count: 0
-    assert_select '.details-card' do
-      assert_select 'h2', text: 'Details', count: 0
-      assert_select 'dt', text: 'Key'
-      assert_select 'dd code.key', text: 'invite_team'
-      assert_select 'dt', text: 'Language'
-      assert_select 'dd .badge.locale', text: 'en'
-      assert_select 'dt', text: 'Publication status'
-      assert_select 'dd .badge.status-published', text: 'Published'
-      assert_select '.actions.details-actions' do
-        assert_select "a[href='/product_tours/tours/#{created.id}/edit']", text: 'Edit'
-        assert_select "form[action='/product_tours/tours/#{created.id}/unpublish'] button", text: 'Move to drafts'
-        assert_select "form[action='/product_tours/tours/#{created.id}'] button", text: 'Delete'
-      end
-    end
-    assert_select '.detail-scroll > .actions', count: 0
+    follow_redirect!
+    assert_select '.flash.notice', text: 'Tutorial created.'
+    assert_select '.breadcrumb', text: /Invite your team/
+    assert_equal 'show', dashboard_config['mode']
+    assert_equal created.id, dashboard_config['record_id']
 
     patch "/product_tours/tours/#{created.id}", params: { tour: { status: 'draft', title: 'Invite teammates' } }
     assert_equal 'draft', created.reload.status
     assert_equal 'Invite teammates', created.title
+    follow_redirect!
+    assert_select '.flash.notice', text: 'Tutorial updated.'
+  end
 
-    delete "/product_tours/tours/#{created.id}"
-    assert_redirected_to '/product_tours/tours'
-    assert_not ProductTours::Tour.exists?(created.id)
+  test 'the list is a shell that dashboard.js fills' do
+    as_admin!
+    create_tour(title: 'Only in the JSON')
+
+    get '/product_tours', params: { tour_id: 1, status: 'draft' }
+
+    assert_response :ok
+    assert_select "a[href='/product_tours/tours/new']", text: 'New product tour'
+    assert_select '#pt-inbox:empty'
+    assert_select 'script[src^="/product_tours/dashboard.js?v="][nonce]'
+    assert_equal 'index', dashboard_config['mode']
+    assert_equal '/product_tours/dashboard', dashboard_config['api']
+    assert_equal '/product_tours/tours', dashboard_config['index_path']
+    assert_equal 'published', dashboard_config['default_status']
+    assert_equal 'Draft', dashboard_config.dig('strings', 'statuses', 'draft')
+    assert_predicate dashboard_config['csrf_token'], :present?
+    assert_not_includes response.body, 'Only in the JSON'
+
+    get '/product_tours/tours', params: { status: 'published', q: 'billing', page: 2 }
+    assert_response :ok
+    assert_select '#pt-inbox:empty'
+  end
+
+  test 'a label cannot close the config block early' do
+    as_admin!
+    I18n.backend.eager_load! # or loading the files later would undo the override
+    I18n.backend.store_translations(:en, product_tours: { dashboard: { empty: '</script><b>' } })
+
+    get '/product_tours'
+
+    assert_equal '</script><b>', dashboard_config.dig('strings', 'empty')
+    assert_not_includes response.body, '</script><b>'
+  ensure
+    I18n.reload!
+  end
+
+  test 'a tutorial has a page of its own, and an unknown one is a 404' do
+    as_admin!
+    tour = create_tour
+
+    get "/product_tours/tours/#{tour.id}"
+    assert_response :ok
+    assert_select '.breadcrumb a[href="/product_tours/tours"]'
+    assert_select '#pt-inbox:empty'
+
+    get '/product_tours/tours/0'
+    assert_response :not_found
   end
 
   test 'loads dashboard assets without inline handlers' do
@@ -80,6 +96,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
     get '/product_tours/tours/new'
     assert_select 'h1', text: 'New product tour'
+    assert_select '#pt-inbox', count: 0
+    assert_select 'script[data-product-tours-dashboard]', count: 0
     assert_includes response.body, 'data-rich-content'
     assert_includes response.body, 'data-rich-command="bold"'
     assert_includes response.body, 'Continue to another tutorial'
@@ -103,6 +121,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'function normalizeKey'
     assert_includes response.body, 'showFirstVideoFrame'
     assert_includes response.body, 'function syncVideoSourcePicker'
+    assert_includes response.body, 'SHARED CORE'
 
     get '/product_tours/dashboard.css'
     assert_includes response.body, '.pt-show .detail-panel { width: 100%; }'
@@ -120,25 +139,6 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
     get '/product_tours/tours/video_preview', params: { url: 'https://example.test/tutorial' }
     assert_response :unprocessable_entity
-  end
-
-  test 'publishes and unpublishes a tour from explicit dashboard actions' do
-    as_admin!
-    draft = create_tour(status: 'draft')
-
-    get "/product_tours/tours/#{draft.id}"
-    assert_select "form[action='/product_tours/tours/#{draft.id}/publish'] button", text: 'Publish'
-
-    patch "/product_tours/tours/#{draft.id}/publish"
-    assert_redirected_to "/product_tours/tours/#{draft.id}"
-    assert draft.reload.published?
-
-    get "/product_tours/tours/#{draft.id}"
-    assert_select "form[action='/product_tours/tours/#{draft.id}/unpublish'] button", text: 'Move to drafts'
-
-    patch "/product_tours/tours/#{draft.id}/unpublish"
-    assert_redirected_to "/product_tours/tours/#{draft.id}"
-    assert draft.reload.draft?
   end
 
   test 'creates linked tours and clears the inactive action destination' do
@@ -165,42 +165,14 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_nil created.reload.action_tour_key
   end
 
-  test 'sidebar and new tutorial use only the default locale' do
+  test 'a new tutorial is always in the default locale' do
     as_admin!
-    create_tour(key: 'english_published')
-    create_tour(key: 'french_published', locale: 'fr', title: 'French only')
-    create_tour(key: 'english_draft', status: 'draft')
-
-    get '/product_tours/tours', params: { status: 'published' }
-
-    assert_response :ok
-    assert_includes response.body, 'Set up billing'
-    refute_includes response.body, 'French only'
-    assert_select '.filters select', count: 0
-    assert_select 'input[type=search][list=product-tour-key-options]', count: 1
-    assert_select 'datalist#product-tour-key-options option[value=english_published]', count: 1
-    assert_select 'datalist#product-tour-key-options option[value=french_published]', count: 0
-    assert_select 'datalist#product-tour-key-options option[value=english_draft]', count: 0
 
     post '/product_tours/tours', params: {
       tour: { key: 'forced_default', locale: 'fr', status: 'draft', title: 'Default language' }
     }
 
     assert_equal I18n.default_locale.to_s, ProductTours::Tour.find_by!(key: 'forced_default').locale
-  end
-
-  test 'clears the dashboard search and filters' do
-    as_admin!
-    create_tour(key: 'demo_direct_video')
-
-    get '/product_tours/tours', params: { status: 'published', q: 'demo_direct_video', commit: 'Search' }
-
-    assert_response :ok
-    assert_select '.filters input[type=search][value=demo_direct_video]'
-    assert_select '.filters a.filters-clear[href="/product_tours/tours"]', text: 'Clear'
-
-    get '/product_tours/tours'
-    assert_select '.filters a.filters-clear', count: 0
   end
 
   test 'saves a poster and captions, and starts a translation without the captions' do
@@ -216,42 +188,29 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get "/product_tours/tours/#{tour.id}/edit"
     assert_select "input[name='tour[captions_url]'][value='/guides/guide.en.vtt']"
 
-    post "/product_tours/tours/#{tour.id}/add_translation", params: { locale: 'fr' }
+    post "/product_tours/dashboard/tours/#{tour.id}/add_translation", params: { locale: 'fr' }
     translation = ProductTours::Tour.find_by!(key: 'captioned', locale: 'fr')
     assert_equal '/guides/poster.webp', translation.poster_url
     assert_nil translation.captions_url
   end
 
-  test 'adds and manages translations from a tutorial' do
+  test 'a translation is a draft copy, and its form is where the notice shows' do
     as_admin!
     original = create_tour(description: 'Translate this description')
     original.video.attach(io: StringIO.new('video'), filename: 'guide.webm', content_type: 'video/webm')
 
-    post "/product_tours/tours/#{original.id}/add_translation", params: { locale: 'fr' }
+    post "/product_tours/dashboard/tours/#{original.id}/add_translation", params: { locale: 'fr' }
 
     translation = ProductTours::Tour.find_by!(key: original.key, locale: 'fr')
-    assert_redirected_to "/product_tours/tours/#{translation.id}/edit"
+    assert_response :ok
+    assert_equal "/product_tours/tours/#{translation.id}/edit", response.parsed_body['url']
     assert translation.draft?
     assert_equal original.title, translation.title
     assert_includes translation.description.to_plain_text, 'Translate this description'
     assert_equal original.video.blob_id, translation.video.blob_id
 
-    get "/product_tours/tours/#{original.id}"
-    assert_select '.translations-card' do
-      assert_select '.translation-row .badge.locale', text: 'English (en)'
-      assert_select '.translation-row .badge.locale', text: 'French (fr)'
-      assert_select "a[href='/product_tours/tours/#{translation.id}']", text: 'Open'
-      assert_select "form[action='/product_tours/tours/#{original.id}/add_translation']"
-      assert_select 'select[name=locale] option[value=ar]', count: 1
-      assert_select 'select[name=locale] option[value=ar]', text: 'Arabic (ar)'
-      assert_select 'select[name=locale] option[value=en]', count: 0
-      assert_select 'select[name=locale] option[value=fr]', count: 0
-    end
-
-    assert_select ".translations-card a[href='/product_tours/tours/#{translation.id}']", text: 'Open'
-
-    get '/product_tours/tours', params: { status: 'published', tour_id: original.id }
-    assert_select ".translations-card a[href^='/product_tours/tours?'][href*='tour_id=#{translation.id}']", text: 'Open'
+    get response.parsed_body['url']
+    assert_select '.flash.notice', text: 'Translation added as a draft. Translate its content before publishing.'
 
     get "/product_tours/tours/#{original.id}/edit"
     assert_select 'input#tour_key[disabled]', count: 1
@@ -260,12 +219,6 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get "/product_tours/tours/#{translation.id}/edit"
     assert_select 'input#tour_key[disabled]', count: 1
     assert_select 'input#tour_locale[disabled][value=fr]', count: 1
-    delete "/product_tours/tours/#{original.id}"
-    assert_redirected_to "/product_tours/tours/#{original.id}"
-    assert ProductTours::Tour.exists?(original.id)
-
-    delete "/product_tours/tours/#{translation.id}"
-    refute ProductTours::Tour.exists?(translation.id)
   end
 
   test 'does not purge an upload when an edit fails validation' do
