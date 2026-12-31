@@ -73,6 +73,7 @@ the things it should not do. It ships inside the gem, so
 | **Deps** | Rails only. Plain JS — no Tailwind, Stimulus, importmap, npm, CDN, or build step |
 | **Auth** | Lambdas over the raw request — Devise, Rails 8 auth, anything |
 | **i18n** | 27 bundled languages, including RTL |
+| **Theme**     | Follows your page's CSS `color-scheme`, or the system if it has none      |
 | **Turbo/CSP** | Turbo Drive, nonce-based CSP, and supported iframe origins out of the box |
 
 ## The whole flow
